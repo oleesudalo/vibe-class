@@ -6,7 +6,7 @@
 <title>바이브 스타디움</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="lib/blackhansans.css">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <style>
   .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 20px 70px; }
   .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
@@ -25,11 +25,11 @@
   <main id="app"><p class="muted center" style="margin-top:35vh">불러오는 중…</p></main>
 </div>
 <div id="toast" role="status"></div>
-<script src="config.js?v=4"></script>
-<script src="common.js?v=4"></script>
-<script src="games.js?v=4"></script>
-<script src="acts.js?v=4"></script>
-<script src="ui.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="common.js?v=5"></script>
+<script src="games.js?v=5"></script>
+<script src="acts.js?v=5"></script>
+<script src="ui.js?v=5"></script>
 <script>
 (async function () {
   const { DB, esc, $, toast, copy, play, acts, watch, list } = VP, A = ACTS, app = $('#app'), top = $('#top');
@@ -177,7 +177,7 @@
       return () => { $('#ml').innerHTML = list(data.notes).reverse().map((n) => { const h = (data.hearts || {})[n.id] || {}; return `<div class="memo"><span>${esc(n.t)}</span><div class="row"><button class="heart" data-do="h" data-id="${esc(n.id)}" aria-label="공감" aria-pressed="${!!h[cid]}">♥ ${Object.keys(h).length}</button>${n.by === cid ? `<button class="x" data-do="del" data-id="${esc(n.id)}" aria-label="내 쪽지 떼기">×</button>` : ''}</div></div>`; }).join('') || '<p class="muted">첫 쪽지를 붙여 보세요!</p>'; };
     },
     compare(r) {
-      r.innerHTML = `<div class="g2">${['1번', '2번'].map((x, i) => `<div class="card"><h2 style="margin-bottom:12px">${x} 게임</h2><canvas class="game" tabindex="0" role="img" aria-label="${x} 게임"></canvas><div class="prompt" hidden>${esc(i ? A.REQ_B : A.REQ_A)}</div></div>`).join('')}</div><h2 style="margin:26px 0 12px">2번 게임을 만든 사람이 더 말한 것은? (여러 개 골라도 돼요)</h2><div class="g2" id="os" style="gap:12px"></div>`;
+      r.innerHTML = `<div class="g2">${['게임1', '게임2'].map((x, i) => `<div class="card"><h2 style="margin-bottom:12px">${x}</h2><canvas class="game" tabindex="0" role="img" aria-label="${x}"></canvas><div class="prompt" hidden>${esc(i ? A.REQ_B : A.REQ_A)}</div></div>`).join('')}</div><h2 style="margin:26px 0 12px">게임2를 만든 사람이 더 요청한 것은? (여러 개 골라도 돼요)</h2><div class="g2" id="os" style="gap:12px"></div>`;
       const c = r.querySelectorAll('canvas'); stops.push(dodge(c[0], () => ({})), dodge(c[1], () => ({ design: 1, rule: 1, react: 1 })));
       acts(r, { o(b) { const i = b.dataset.i, on = ((data.cmp || {})[cid] || {})['o' + i]; DB.set(P(`cmp/${cid}/o${i}`), on ? null : true); } });
       return (ph) => { r.querySelectorAll('.prompt').forEach((x) => { x.hidden = !ph.open; }); const m = (data.cmp || {})[cid] || {}; $('#os').innerHTML = A.CMP.map((o, i) => `<button class="opt" data-do="o" data-i="${i}" aria-pressed="${!!m['o' + i]}" ${ph.open ? 'disabled' : ''}>${esc(o)}</button>`).join(''); };
