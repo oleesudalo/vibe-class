@@ -6,7 +6,7 @@
 <title>바이브 스타디움 · 선생님</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="lib/blackhansans.css">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <style>
   body { font-size: 18px; }
   .sticky { position: sticky; top: 0; z-index: 10; } .track { height: 20px; }
@@ -34,11 +34,12 @@
 <main id="main"><p class="muted center" style="margin-top:30vh">불러오는 중…</p></main>
 <div id="overlay"></div><div id="toast" role="status"></div>
 <script src="lib/qrcode.js"></script>
-<script src="config.js?v=5"></script>
-<script src="common.js?v=5"></script>
-<script src="games.js?v=5"></script>
-<script src="acts.js?v=5"></script>
-<script src="ui.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="common.js?v=6"></script>
+<script src="games.js?v=6"></script>
+<script src="acts.js?v=6"></script>
+<script src="ui.js?v=6"></script>
+<script src="pdf.js?v=6"></script>
 <script>
 (async function () {
   const { DB, esc, $, toast, play, acts, watch, list, joinUrl } = VP, A = ACTS, main = $('#main'), top = $('#top'), tabs = $('#tabs'), ov = $('#overlay');
@@ -155,13 +156,14 @@
     idea(r) { r.className = 'gal'; return () => { r.innerHTML = Object.entries(data.plan || {}).filter(([c, p]) => pl()[c] && (p.problem || p.goal)).map(([c, p]) => `<div class="gcard"><b class="small">${esc(nameOf(c))}</b><div class="muted">${esc(p.problem || '…')}</div><div class="t">${esc(p.goal || '생각하는 중…')}</div></div>`).join('') || '<p class="lead">아이디어를 기다리는 중…</p>'; }; },
     plan(r) { r.className = 'card'; return () => { const t = A.PLAN.length; r.innerHTML = Object.keys(pl()).map((c) => [c, A.filled((data.plan || {})[c])]).sort((a, b) => a[1] - b[1]).map(([c, n]) => `<div class="bar-row"><span>${n === t ? '✔ ' : ''}${esc(nameOf(c))}</span><div class="bar-track"><div class="bar-fill" style="width:${n / t * 100}%"></div></div><span>${n}/${t}</span></div>`).join('') || '<p class="muted">아직 들어온 학생이 없어요.</p>'; }; },
     share(r) {
-      r.innerHTML = '<div class="row" style="margin-bottom:20px"><button class="btn pri" data-do="ex">기획서 모두 저장</button></div><div class="gal" id="gl"></div>';
+      r.innerHTML = '<div class="row" style="margin-bottom:20px"><button class="btn pri" data-do="ex">기획서 모두 PDF로 받기</button></div><div class="gal" id="gl"></div>';
+      const item = (c, plan, img) => ({ plan, img, nick: nameOf(c), cls: data.meta.name, fb: (data.pst || {})[c] });
       const ps = () => Object.entries(data.plan || {}).filter(([, p]) => A.filled(p) > 2);
       acts(r, {
-        async show(b) { const id = b.dataset.id, p = data.plan[id], img = await DB.get(P('pimg/' + id)); modal(`<div class="row" style="margin-bottom:16px"><h1 class="grow">${esc(p.name || '이름 없는 게임')} <span class="muted small">${esc(nameOf(id))}</span></h1><button class="btn sm" data-do="close">닫기</button></div>${A.planHTML(p, img)}<div style="margin-top:16px">${fbList('pst', id, A.STICKERS)}</div>`, { dc }); },
-        async ex(b) {
-          if (!ps().length) return toast('저장할 기획서가 없어요.'); b.disabled = true; const imgs = (await DB.get(P('pimg'))) || {}; b.disabled = false;
-          VP.download(`기획서_${data.meta.name.replace(/[\\/:*?"<>|]/g, '')}_${room}.html`, `<!doctype html><html lang="ko"><meta charset="utf-8"><title>게임 기획서 ${esc(data.meta.name)}</title><style>body{font:16px/1.6 "Malgun Gothic",sans-serif;max-width:960px;margin:30px auto;padding:0 20px}section{page-break-after:always;border-bottom:3px solid #12233f;padding:20px 0}.plan{display:grid;grid-template-columns:1fr 1fr;gap:24px}dl{display:grid;grid-template-columns:120px 1fr;gap:6px;margin:0}dt{font-weight:700}dd{margin:0}img{width:100%;border:1px solid #999}.prompt{white-space:pre-wrap;background:#eef4fb;padding:14px}</style><h1>${esc(data.meta.name)} 게임 기획서</h1>${ps().map(([c, p]) => `<section><h2>${esc(p.name || '이름 없는 게임')} (${esc(nameOf(c))})</h2>${A.planHTML(p, imgs[c])}${A.fb((data.pst || {})[c]).list.map(([, x]) => `<p>· ${esc(x.t)}</p>`).join('')}</section>`).join('')}</html>`);
+        async show(b) { const id = b.dataset.id, p = data.plan[id], img = await DB.get(P('pimg/' + id)); modal(`<div class="row" style="margin-bottom:16px"><h1 class="grow">${esc(p.name || '이름 없는 게임')} <span class="muted small">${esc(nameOf(id))}</span></h1><button class="btn sm green" data-do="one">PDF로 받기</button><button class="btn sm" data-do="close">닫기</button></div>${A.planHTML(p, img)}<div style="margin-top:16px">${fbList('pst', id, A.STICKERS)}</div>`, { dc, one: (x) => VP.savePDF(x, `기획서_${nameOf(id)}`, async () => [item(id, p, img)]) }); },
+        ex(b) {
+          if (!ps().length) return toast('저장할 기획서가 없어요.');
+          VP.savePDF(b, `기획서_${data.meta.name}_${room}`, async () => { const imgs = (await DB.get(P('pimg'))) || {}; return ps().map(([c, p]) => item(c, p, imgs[c])); });
         },
       });
       return () => { $('#gl').innerHTML = ps().map(([c, p]) => ({ c, p, n: A.fb((data.pst || {})[c]).n })).sort((a, b) => b.n - a.n).map((x) => `<button class="gcard" data-do="show" data-id="${esc(x.c)}"><div class="t">${esc(x.p.name || '이름 없는 게임')}</div><div class="muted">${esc(nameOf(x.c))} · ${esc(x.p.sport || '스포츠')}</div><b class="small">스티커 ${x.n}</b></button>`).join('') || '<p class="lead">기획서를 기다리는 중…</p>'; };

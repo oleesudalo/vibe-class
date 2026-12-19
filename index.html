@@ -6,7 +6,7 @@
 <title>바이브 스타디움</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="lib/blackhansans.css">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 <style>
   .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 20px 70px; }
   .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
@@ -25,11 +25,12 @@
   <main id="app"><p class="muted center" style="margin-top:35vh">불러오는 중…</p></main>
 </div>
 <div id="toast" role="status"></div>
-<script src="config.js?v=5"></script>
-<script src="common.js?v=5"></script>
-<script src="games.js?v=5"></script>
-<script src="acts.js?v=5"></script>
-<script src="ui.js?v=5"></script>
+<script src="config.js?v=6"></script>
+<script src="common.js?v=6"></script>
+<script src="games.js?v=6"></script>
+<script src="acts.js?v=6"></script>
+<script src="ui.js?v=6"></script>
+<script src="pdf.js?v=6"></script>
 <script>
 (async function () {
   const { DB, esc, $, toast, copy, play, acts, watch, list } = VP, A = ACTS, app = $('#app'), top = $('#top');
@@ -217,7 +218,7 @@
     },
     plan(r) {
       D.plan.ctrl = D.plan.ctrl || A.CTRL[0]; const by = Object.fromEntries(A.PLAN.map((x) => [x[0], x])), f = (k) => `<label class="lbl">${by[k][1]}<input class="input" data-k="${k}" maxlength="60" placeholder="${by[k][2]}" value="${esc(D.plan[k] || '')}"></label>`;
-      r.innerHTML = `<div class="g2"><div class="card"><h2>기본</h2>${['name', 'sport', 'problem', 'goal'].map(f).join('')}</div><div class="card"><h2>규칙</h2><label class="lbl">조작 방법<select class="input" data-k="ctrl">${A.CTRL.map((x) => `<option ${D.plan.ctrl === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>${['r1', 'r2', 'r3'].map(f).join('')}</div><div class="card"><h2>디자인</h2>${['bg', 'hero'].map(f).join('')}<p class="lbl" style="margin-bottom:6px">화면 그리기</p><canvas id="dr" width="480" height="270" style="background:#fff;cursor:crosshair" role="img" aria-label="게임 화면 그리는 칸"></canvas><div class="row" style="margin-top:10px"><select class="input" id="pen" aria-label="펜 색" style="width:auto"><option value="#12233f">검정</option><option value="#2563eb">파랑</option><option value="#e8452c">빨강</option><option value="#1c9a53">초록</option><option value="#ffffff">지우개</option></select><button class="btn sm" data-do="clr">모두 지우기</button></div></div><div class="card"><h2>반응</h2>${['ok', 'no'].map(f).join('')}<h2 style="margin-top:22px">AI에게 할 첫 요청</h2><div class="prompt" id="pr"></div><button class="btn" data-do="cp">복사하기</button></div></div><p class="center lead" id="sv" style="margin-top:22px">쓰는 대로 자동 저장돼요.</p>`;
+      r.innerHTML = `<div class="g2"><div class="card"><h2>기본</h2>${['name', 'sport', 'problem', 'goal'].map(f).join('')}</div><div class="card"><h2>규칙</h2><label class="lbl">조작 방법<select class="input" data-k="ctrl">${A.CTRL.map((x) => `<option ${D.plan.ctrl === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>${['r1', 'r2', 'r3'].map(f).join('')}</div><div class="card"><h2>디자인</h2>${['bg', 'hero'].map(f).join('')}<p class="lbl" style="margin-bottom:6px">화면 그리기</p><canvas id="dr" width="480" height="270" style="background:#fff;cursor:crosshair" role="img" aria-label="게임 화면 그리는 칸"></canvas><div class="row" style="margin-top:10px"><select class="input" id="pen" aria-label="펜 색" style="width:auto"><option value="#12233f">검정</option><option value="#2563eb">파랑</option><option value="#e8452c">빨강</option><option value="#1c9a53">초록</option><option value="#ffffff">지우개</option></select><button class="btn sm" data-do="clr">모두 지우기</button></div></div><div class="card"><h2>반응</h2>${['ok', 'no'].map(f).join('')}<h2 style="margin-top:22px">AI에게 할 첫 요청</h2><div class="prompt" id="pr"></div><button class="btn" data-do="cp">복사하기</button></div></div><p class="center lead" id="sv" style="margin-top:22px">쓰는 대로 자동 저장돼요.</p><div class="center"><button class="btn green big" data-do="pdf">내 기획서 PDF로 받기</button></div>`;
       const d = () => { $('#pr').textContent = A.planPrompt(D.plan); }; d(); savePlan();
       r.querySelectorAll('[data-k]').forEach((i) => { i.oninput = () => { D.plan[i.dataset.k] = i.value; d(); savePlan(); }; });
       const cv = $('#dr'), c = cv.getContext('2d'), blank = () => { c.fillStyle = '#fff'; c.fillRect(0, 0, 480, 270); }; blank();
@@ -226,15 +227,19 @@
       cv.onpointerdown = (e) => { on = true; cv.setPointerCapture(e.pointerId); const w = $('#pen').value; c.strokeStyle = w; c.lineWidth = w === '#ffffff' ? 26 : 4; c.lineCap = c.lineJoin = 'round'; c.beginPath(); const p = at(e); c.moveTo(...p); c.lineTo(p[0] + .1, p[1]); c.stroke(); };
       cv.onpointermove = (e) => { if (on) { c.lineTo(...at(e)); c.stroke(); } };
       cv.onpointerup = cv.onpointercancel = () => { if (on) { on = false; D.img = cv.toDataURL('image/jpeg', .7); savePlan(true); } };
-      acts(r, { cp: () => copy(A.planPrompt(D.plan)), clr() { blank(); D.img = ''; savePlan(true); } });
+      acts(r, { pdf: myPDF, cp: () => copy(A.planPrompt(D.plan)), clr() { blank(); D.img = ''; savePlan(true); } });
     },
     share(r) {
-      let own = null, f = null; r.innerHTML = '<div id="pl"></div><h2 style="margin:6px 0 14px">기획서 고르기</h2><div class="gal" id="gl"></div><div class="card" style="margin-top:26px"><h2 style="margin-bottom:12px">내 기획서가 받은 반응</h2><div id="my"></div></div>'; const fa = fbActs(() => f);
-      acts(r, { ...fa, async go(b) { own = b.dataset.id; const img = await DB.get(P('pimg/' + own)), p = (data.plan || {})[own] || {}; f = fbForm('pst', own, A.STICKERS); fa.open(f); $('#pl').innerHTML = `<div class="card stack" style="margin-bottom:26px"><h2>${esc(p.name || '이름 없는 게임')}</h2>${A.planHTML(p, img)}${f.html}</div>`; $('#pl').scrollIntoView(); } });
+      let own = null, f = null; r.innerHTML = '<div id="pl"></div><h2 style="margin:6px 0 14px">기획서 고르기</h2><div class="gal" id="gl"></div><div class="card" style="margin-top:26px"><h2 style="margin-bottom:12px">내 기획서가 받은 반응</h2><div id="my"></div><button class="btn green" data-do="pdf" style="margin-top:18px">내 기획서 PDF로 받기</button></div>'; const fa = fbActs(() => f);
+      acts(r, { ...fa, pdf: myPDF, async go(b) { own = b.dataset.id; const img = await DB.get(P('pimg/' + own)), p = (data.plan || {})[own] || {}; f = fbForm('pst', own, A.STICKERS); fa.open(f); $('#pl').innerHTML = `<div class="card stack" style="margin-bottom:26px"><h2>${esc(p.name || '이름 없는 게임')}</h2>${A.planHTML(p, img)}${f.html}</div>`; $('#pl').scrollIntoView(); } });
       return () => { const g = Object.entries(data.plan || {}).filter(([c, p]) => c !== cid && A.filled(p) > 2).map(([c, p]) => ({ c, p, n: A.fb((data.pst || {})[c]).n, me: ((data.pst || {})[c] || {})[cid] })).sort((a, b) => !!a.me - !!b.me || a.n - b.n);
         $('#gl').innerHTML = g.map((x) => `<button class="gcard" data-do="go" data-id="${esc(x.c)}"><div class="t">${esc(x.p.name || '이름 없는 게임')}</div><div class="muted">${esc(nameOf(x.c))} · ${esc(x.p.sport || '스포츠')}</div><b class="small">${x.me ? '✔ 반응 남김' : '읽어 보기'}</b></button>`).join('') || '<p class="muted">아직 완성된 기획서가 없어요.</p>'; $('#my').innerHTML = drawFb((data.pst || {})[cid], A.STICKERS); };
     },
   };
+  function myPDF(b) {
+    if (A.filled(D.plan) < 3) return toast('기획서를 조금 더 쓴 다음 받아 주세요.');
+    VP.savePDF(b, `기획서_${me()}`, async () => [{ plan: D.plan, img: D.img, nick: me(), cls: data.meta.name, fb: (data.pst || {})[cid] }]);
+  }
   /* 기획서 자동 저장. 입력 순간의 방과 학생 번호로 보냄 */
   let pt, imgDirty = false;
   function savePlan(img) {
