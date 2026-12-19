@@ -23,7 +23,7 @@
   .rank { display: grid; grid-template-columns: 70px 1fr auto; gap: 12px; align-items: center; padding: 10px 6px; border-bottom: 2.5px dashed var(--card2); font-size: 1.35rem; font-weight: 800; } .rank .disp { font-size: 1.9rem; color: var(--accent); } .rank:first-child { background: var(--yellow); border-radius: 14px; }
   .tile { text-align: center; padding: 14px; } .tile .disp { font-size: 3rem; line-height: 1.1; }
   details.note { margin: 0 0 20px; } details.note summary { cursor: pointer; font-weight: 800; color: var(--sub); } details.note ul { margin: 8px 0 0; padding: 14px 18px 14px 38px; background: #fff3b8; border-radius: 14px; }
-  .memos .memo { font-size: 1.15rem; } .modal .frame { height: min(62vh, 640px); }
+  .memos .memo { font-size: 1.15rem; } .modal { padding: 12px; } .modal > .card:has(#ps) { width: min(1600px, 100%); max-height: calc(100vh - 24px); padding: 14px 18px; } .modal .frame { height: max(320px, calc(100vh - 190px)); }
   @media (max-width: 900px) { .joinrow { flex-direction: column; align-items: flex-start; } }
 </style>
 </head>
