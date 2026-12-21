@@ -96,3 +96,8 @@ button.gcard:hover { transform: translateY(-3px); box-shadow: 0 8px 0 var(--line
 @keyframes pop { 0% { transform: translateY(14px); } 100% { transform: none; } } .pop { animation: pop .35s ease-out; }
 @media (max-width: 860px) { .g2, .g3, .plan { grid-template-columns: 1fr; } h1 { font-size: 1.9rem; } .vsrow.g2 { grid-template-columns: 1fr 1fr; gap: 12px; } .vs { font-size: 1.3rem; min-height: 170px; padding: 24px 10px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* 대회와 시상 */
+.rank { display: grid; grid-template-columns: 60px 1fr auto; gap: 12px; align-items: center; padding: 8px 6px; border-bottom: 2.5px dashed var(--card2); font-weight: 800; } .rank .disp { font-size: 1.5rem; color: var(--accent); } .rank:first-child { background: var(--yellow); border-radius: 14px; }
+.cupg { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: start; } @media (max-width: 1000px) { .cupg { grid-template-columns: 1fr; } }
+.award .ic { font-size: 4rem; line-height: 1.2; } .award h2 { font-size: 1.8rem; margin: 6px 0; overflow-wrap: anywhere; } .award p { font-size: 1.3rem; font-weight: 800; min-height: 1.5em; } .award.w0 { background: var(--yellow); } .award.fav { background: var(--rose); }

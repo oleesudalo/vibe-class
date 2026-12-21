@@ -6,7 +6,7 @@
 <title>바이브 스타디움</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="lib/blackhansans.css">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <style>
   .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 20px 70px; }
   .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
@@ -25,12 +25,13 @@
   <main id="app"><p class="muted center" style="margin-top:35vh">불러오는 중…</p></main>
 </div>
 <div id="toast" role="status"></div>
-<script src="config.js?v=8"></script>
-<script src="common.js?v=8"></script>
-<script src="games.js?v=8"></script>
-<script src="acts.js?v=8"></script>
-<script src="ui.js?v=8"></script>
-<script src="pdf.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="common.js?v=9"></script>
+<script src="games.js?v=9"></script>
+<script src="acts.js?v=9"></script>
+<script src="ui.js?v=9"></script>
+<script src="pdf.js?v=9"></script>
+<script src="day2.js?v=9"></script>
 <script>
 (async function () {
   const { DB, esc, $, toast, copy, play, acts, watch, list } = VP, A = ACTS, app = $('#app'), top = $('#top');
@@ -39,11 +40,11 @@
   let cid = VP.clientId(), room = '', data = null, unsub = null, key = '', stops = [], view = null, D = null;
   const ls = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } } };
   const P = (p) => `rooms/${room}/${p}`, me = () => ((data.players || {})[cid] || {}).name, nameOf = (c) => ((data.players || {})[c] || {}).name || '친구';
-  const KEYS = ['meta', 'phase', 'players', 'bal', 'pen', 'notes', 'hearts', 'cmp', 'lab', 'gmeta', 'stars', 'plan', 'pst'];
+  const KEYS = ['meta', 'phase', 'players', 'bal', 'pen', 'notes', 'hearts', 'cmp', 'lab', 'gmeta', 'stars', 'plan', 'pst', 'stars2', 'bugs', 'intro', 'cup', 'vote'];
 
   /* 내 작업은 방·학생별로 이 기기에 저장 */
   const dk = () => `vibe_d_${room}_${cid}`;
-  function loadD() { D = { blanks: {}, code: '', vers: [], up: {}, mis: {}, log: '', title: '', plan: {}, img: '' }; try { Object.assign(D, JSON.parse(ls.get(dk()) || '{}')); } catch (e) { /* */ } }
+  function loadD() { D = { blanks: {}, code: '', vers: [], up: {}, mis: {}, log: '', title: '', plan: {}, img: '', d2: {}, prev: '' }; try { Object.assign(D, JSON.parse(ls.get(dk()) || '{}')); } catch (e) { /* */ } }
   const saveD = () => ls.set(dk(), JSON.stringify(D));
   const prog = (o) => DB.update(P('prog/' + cid), o);
 
@@ -84,8 +85,7 @@
       if (old) {
         if (!confirm(`"${v}"는 이미 있는 닉네임이에요.\n\n내가 쓰던 닉네임이면 [확인]을 눌러 이어서 하고, 아니면 [취소]를 누르고 다른 이름을 쓰세요.`)) return;
         cid = old[0]; VP.setClientId(cid); loadD();
-        if (!D.code) D.code = (await DB.get(P('games/' + cid))) || ''; if (!A.filled(D.plan)) { D.plan = (await DB.get(P('plan/' + cid))) || {}; D.img = (await DB.get(P('pimg/' + cid))) || ''; }
-        saveD(); key = ''; render();
+        key = ''; render();
       } else await DB.set(P('players/' + cid), { name: v, at: Date.now() });
     };
   }
@@ -96,6 +96,8 @@
   function render() {
     if (!data.meta) { room = ''; return join('방이 닫혔어요. 선생님께 번호를 다시 받아 주세요.'); }
     if (!me()) { if (key !== 'nick') { key = 'nick'; nick(); } else drawNames(); return; }
+    const id = room + cid; // 들어온 뒤 한 번, 저장된 기획서와 게임을 먼저 가져옴 (빈 기획서로 덮어쓰지 않게)
+    if (synced !== id) { if (syncing !== id) { syncing = id; pull().catch(() => { syncing = ''; setTimeout(render, 2000); }).then((ok) => { if (ok && syncing === id) { synced = id; syncing = ''; key = ''; render(); } }); } return; }
     const p = data.phase || { act: 'wait' }, k = [p.act, p.q || 0, me()].join('|');
     const ai = VP.safeUrl(data.meta.ai);
     if (k !== key || top.dataset.ai !== ai) {
@@ -112,28 +114,44 @@
     if (view) view(data.phase || {});
   }
 
+  let synced = '', syncing = '';
+  async function pull() {
+    const c0 = cid, r0 = room, [pl, im, code] = await Promise.all(['plan/', 'pimg/', 'games/'].map((k) => DB.get(P(k + c0))));
+    if (c0 !== cid || r0 !== room) return false;
+    if (pl && A.filled(pl) >= A.filled(D.plan)) { D.plan = pl; D.img = im || D.img || ''; }
+    if (!D.code) D.code = code || '';
+    if (!D.title) D.title = ((data.gmeta || {})[cid] || {}).title || '';
+    saveD(); return true;
+  }
+
   /* ---------- 게임 실행기 ---------- */
   function runner(box) {
     const el = document.createElement('section'); el.className = 'card stack'; el.style.marginTop = '22px';
     el.innerHTML = `<h2>게임 실행기</h2><p class="muted">AI가 준 답을 통째로 붙여넣어도 코드만 골라내요.</p>
       <textarea class="input code" id="code" spellcheck="false" aria-label="게임 코드" placeholder="여기에 코드를 붙여넣기 (Ctrl+V)"></textarea>
-      <div class="row"><button class="btn pri" data-r="run">▶ 실행</button><button class="btn" data-r="keep">버전 저장</button><button class="btn" data-r="sample">예시 게임</button><span class="row" id="vers"></span></div>
+      <div class="row"><button class="btn pri" data-r="run">▶ 실행</button><button class="btn" data-r="keep">버전 저장</button><button class="btn" data-r="sample">예시 게임</button><button class="btn" data-r="prev" hidden>↶ 직전 코드</button><span class="row" id="vers"></span></div>
       <div class="err" id="err" hidden></div><div id="stage"></div>
       <form class="row" id="sub"><input class="input grow" style="flex-basis:220px;width:auto" id="gt" maxlength="20" aria-label="게임 제목" placeholder="게임 제목"><button class="btn green">오락실에 제출</button></form><p class="muted small" id="subs"></p>`;
     box.append(el); const q = (s) => $(s, el), ta = q('#code'); ta.value = D.code; q('#gt').value = D.title;
-    ta.oninput = () => { D.code = ta.value; saveD(); }; q('#gt').oninput = (e) => { D.title = e.target.value; saveD(); };
+    ta.oninput = () => { D.code = ta.value; saveD(); };
+    const back = () => { q('[data-r=prev]').hidden = !D.prev || D.prev === ta.value; }; back();
+    ta.onpaste = (e) => { // 새 코드를 통째로 붙여넣으면 옛 코드와 섞이지 않게 갈아 끼움
+      const t = e.clipboardData ? e.clipboardData.getData('text') : ''; if (!ta.value.trim() || !/<!doctype html|<html[\s>]/i.test(t)) return;
+      e.preventDefault(); D.prev = ta.value; ta.value = D.code = t; saveD(); back(); toast('새 코드로 바꿨어요. [실행]을 눌러 보세요.');
+    }; q('#gt').oninput = (e) => { D.title = e.target.value; saveD(); };
     const vers = () => { q('#vers').innerHTML = D.vers.map((v, i) => `<button class="btn sm" data-r="ver" data-i="${i}">버전 ${v.n}</button>`).join(''); }; vers();
     const okSwap = () => { const c = clean(ta.value); return !c || c === clean(SAMPLE) || D.vers.some((v) => v.c === c) || confirm('지금 코드는 버전으로 저장하지 않았어요. 바꿀까요?'); };
     const load = (c) => { ta.value = D.code = c; saveD(); run(); };
     function run() {
       const c = clean(ta.value); if (!c) return toast('코드를 먼저 붙여넣어 주세요.');
       if (!/<[a-z]/i.test(c)) return toast('게임 코드가 아닌 것 같아요. AI에게 HTML 전체 코드를 달라고 해보세요.');
-      ta.value = D.code = c; saveD(); q('#err').hidden = true; closePl(); play(q('#stage'), c, true).scrollIntoView({ block: 'center' }); prog({ run: true });
+      ta.value = D.code = c; saveD(); q('#err').hidden = true; closePl(); play(q('#stage'), c, true).scrollIntoView({ block: 'center' }); prog({ run: true, runAt: Date.now() });
     }
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-r]'); if (!b) return; const r = b.dataset.r;
       if (r === 'run') run();
       if (r === 'sample' && okSwap()) load(SAMPLE);
+      if (r === 'prev' && D.prev) { const c = D.prev; D.prev = ta.value; load(c); back(); }
       if (r === 'ver' && okSwap()) load(D.vers[+b.dataset.i].c);
       if (r === 'keep') { const c = clean(ta.value); if (!c) return toast('저장할 코드가 없어요.'); D.vers.push({ n: (D.vers.length ? D.vers[D.vers.length - 1].n : 0) + 1, c }); D.vers = D.vers.slice(-6); saveD(); vers(); toast('저장했어요. 망가지면 이 버전으로 돌아올 수 있어요.'); }
       if (r === 'fix') copy(q('#err .prompt').textContent);
@@ -155,9 +173,9 @@
     return () => { const g = (data.gmeta || {})[cid]; q('#subs').textContent = g ? `"${g.title}" 제출 완료. 다시 제출하면 새 버전으로 바뀌어요.` : ''; };
   }
   function drawFb(all, names) { const f = A.fb(all); return f.n ? `<div class="chips">${names.map((s, i) => `<span class="chip">${s} ${f.by[i]}</span>`).join('')}</div>${f.list.map(([, x]) => `<div class="cm">${esc(x.t)}</div>`).join('')}` : '<p class="muted">아직 없어요. 친구들이 곧 남길 거예요.</p>'; }
-  function fbForm(path, owner, names) { // 친구 작품에 반응 남기기
+  function fbForm(path, owner, names, hint = '이러면 더 재밌겠다! (한마디)') { // 친구 작품에 반응 남기기
     const mine = ((data[path] || {})[owner] || {})[cid] || {};
-    return { html: `<div class="chips">${names.map((s, i) => `<button class="btn sm ${mine.k === i ? 'on' : ''}" data-do="fb" data-i="${i}">${s}</button>`).join('')}</div><div class="row" style="margin-top:12px"><input class="input grow" style="width:auto" id="fbt" maxlength="60" aria-label="한마디" placeholder="이러면 더 재밌겠다! (한마디)" value="${esc(mine.t || '')}"><button class="btn pri" data-do="fbs">남기기</button></div>`,
+    return { html: `<div class="chips">${names.map((s, i) => `<button class="btn sm ${mine.k === i ? 'on' : ''}" data-do="fb" data-i="${i}">${s}</button>`).join('')}</div><div class="row" style="margin-top:12px"><input class="input grow" style="width:auto" id="fbt" maxlength="60" aria-label="한마디" placeholder="${hint}" value="${esc(mine.t || '')}"><button class="btn pri" data-do="fbs">남기기</button></div>`,
       k: mine.k, async send(k) { const ok = await DB.set(P(`${path}/${owner}/${cid}`), { k, t: $('#fbt').value.trim().slice(0, 60) || null }); if (ok) toast('남겼어요!'); } };
   }
   function fbActs(get) { let k; return { open(f) { k = f.k; }, fb(b) { k = +b.dataset.i; b.parentNode.querySelectorAll('.btn').forEach((x) => x.classList.toggle('on', x === b)); }, fbs() { k === undefined ? toast('반응을 하나 먼저 골라 주세요.') : get().send(k); } }; }
@@ -267,6 +285,7 @@
         $('#gl').innerHTML = g.map((x) => `<button class="gcard" data-do="go" data-id="${esc(x.c)}"><div class="t">${esc(x.p.name || '이름 없는 게임')}</div><div class="muted">${esc(nameOf(x.c))} · ${esc(x.p.sport || '스포츠')}</div><b class="small">${x.me ? '✔ 반응 남김' : '읽어 보기'}</b></button>`).join('') || '<p class="muted">아직 완성된 기획서가 없어요.</p>'; $('#my').innerHTML = drawFb((data.pst || {})[cid], A.STICKERS); };
     },
   };
+  Object.assign(V, VP.day2.student({ get D() { return D; }, get data() { return data; }, get cid() { return cid; }, V, P, prog, saveD, savePlan, runner, openPl, closePl, fbForm, fbActs, drawFb, friends, gcard, nameOf }));
   function myPDF(b) {
     if (A.filled(D.plan) < 3) return toast('기획서를 조금 더 쓴 다음 받아 주세요.');
     VP.savePDF(b, `기획서_${me()}`, async () => [{ plan: D.plan, img: D.img, nick: me(), cls: data.meta.name, fb: (data.pst || {})[cid] }]);

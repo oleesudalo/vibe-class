@@ -6,7 +6,7 @@
 <title>바이브 스타디움 · 선생님</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="lib/blackhansans.css">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <style>
   body { font-size: 18px; }
   .sticky { position: sticky; top: 0; z-index: 10; } .track { height: 20px; }
@@ -34,12 +34,13 @@
 <main id="main"><p class="muted center" style="margin-top:30vh">불러오는 중…</p></main>
 <div id="overlay"></div><div id="toast" role="status"></div>
 <script src="lib/qrcode.js"></script>
-<script src="config.js?v=8"></script>
-<script src="common.js?v=8"></script>
-<script src="games.js?v=8"></script>
-<script src="acts.js?v=8"></script>
-<script src="ui.js?v=8"></script>
-<script src="pdf.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="common.js?v=9"></script>
+<script src="games.js?v=9"></script>
+<script src="acts.js?v=9"></script>
+<script src="ui.js?v=9"></script>
+<script src="pdf.js?v=9"></script>
+<script src="day2.js?v=9"></script>
 <script>
 (async function () {
   const { DB, esc, $, toast, play, acts, watch, list, joinUrl } = VP, A = ACTS, main = $('#main'), top = $('#top'), tabs = $('#tabs'), ov = $('#overlay');
@@ -48,7 +49,7 @@
   const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* */ } } };
   const RK = mode === 'demo' ? 'vibe_t_demo' : 'vibe_t_rooms';
   let room = '', data = null, unsub = null, key = '', stops = [], view = null;
-  const KEYS = ['meta', 'phase', 'players', 'bal', 'pen', 'notes', 'hearts', 'cmp', 'lab', 'prog', 'gmeta', 'stars', 'plan', 'pst'];
+  const KEYS = ['meta', 'phase', 'players', 'bal', 'pen', 'notes', 'hearts', 'cmp', 'lab', 'prog', 'gmeta', 'stars', 'plan', 'pst', 'stars2', 'bugs', 'intro', 'shown', 'cup', 'vote'];
   const P = (p) => `rooms/${room}/${p}`, pl = () => data.players || {}, N = () => Object.keys(pl()).length, nameOf = (c) => (pl()[c] || {}).name || '?';
   const base = () => location.pathname + (mode === 'demo' ? '?demo=1' : '');
   VP.online((v) => { net = v; if (data && room) drawTop(); });
@@ -84,13 +85,14 @@
   const setPh = (o) => DB.set(P('phase'), { ...o, t: Date.now() });
   function goTab(id) { if (ph().act !== id) setPh({ act: id, q: 0 }); }
   function drawTop() {
-    const i = A.LIST.findIndex((x) => x.id === ph().act), nx = A.LIST[i + 1];
+    const i = A.LIST.findIndex((x) => x.id === ph().act), nx = ph().act === 'join' ? A.LIST.find((x) => x.day === (half === 2 ? 5 : 1)) : A.LIST[i + 1];
     top.innerHTML = `<div class="logo">바이브 <b>스타디움</b></div><button class="roomcode" data-do="qr" title="눌러서 QR 크게">${esc(room)}</button><b>${esc(data.meta.name)} · ${N()}명</b><span class="small">${mode === 'demo' ? '체험 모드' : net ? '🟢 실시간' : '🔴 연결 끊김'}</span><span class="grow"></span>
       ${i >= 0 && nx ? `<button class="btn sm pri" data-do="go" data-id="${nx.id}">다음 ▶ ${esc(nx.name)}</button>` : ''}<button class="btn sm ${ph().act === 'wait' ? 'on' : ''}" data-do="wait">⏸ 대기</button><a class="btn sm" href="${esc(joinUrl(room))}" target="_blank">학생 화면</a><button class="btn sm" data-do="set">설정</button><button class="btn sm" data-do="pick">반 바꾸기</button>`;
   }
   acts(top, { qr: showQR, go: (b) => goTab(b.dataset.id), wait: () => setPh({ act: 'wait' }), set: settings, pick: () => picker() });
-  acts(tabs, { go: (b) => goTab(b.dataset.id) });
-  function drawTabs() { let day = -1; tabs.innerHTML = A.LIST.map((t) => `${t.day !== day ? (day = t.day, `<span class="grp">${day ? day + '차시' : '시작'}</span>`) : ''}<button class="tab ${t.id === ph().act ? 'on' : ''}" data-do="go" data-id="${t.id}" aria-current="${t.id === ph().act}">${t.n} ${esc(t.name)}</button>`).join(''); }
+  let half = 1; const hk = () => 'vibe_half_' + room; // 1: 첫째 날(1~4차시), 2: 둘째 날(5~8차시) 탭
+  acts(tabs, { go: (b) => goTab(b.dataset.id), half() { half = 3 - half; store.set(hk(), half); drawTop(); drawTabs(); } });
+  function drawTabs() { let day = -1; tabs.innerHTML = A.LIST.filter((t) => !t.day || (t.day > 4) === (half === 2)).map((t) => `${t.day !== day ? (day = t.day, `<span class="grp">${day ? day + '차시' : '시작'}</span>`) : ''}<button class="tab ${t.id === ph().act ? 'on' : ''}" data-do="go" data-id="${t.id}" aria-current="${t.id === ph().act}">${t.n} ${esc(t.name)}</button>`).join('') + `<button class="btn sm" data-do="half" style="margin-left:12px">${half === 2 ? '◀ 첫째 날 (1~4차시)' : '둘째 날 (5~8차시) ▶'}</button>`; }
   const qr = (t) => { const q = qrcode(0, 'M'); q.addData(t); q.make(); return q.createSvgTag({ cellSize: 6, margin: 0, scalable: true }); };
   function modal(html, map, narrow) { ov.innerHTML = `<div class="modal"><div class="card ${narrow ? 'narrow' : ''}" role="dialog" aria-modal="true">${html}</div></div>`; const close = () => { ov.innerHTML = ''; }; acts(ov, { close, ...map }); const b = $('[data-do=close]', ov); if (b) b.focus(); return close; }
   addEventListener('keydown', (e) => { if (e.key === 'Escape') ov.innerHTML = ''; });
@@ -104,7 +106,9 @@
     }, true);
   }
   function render() {
-    drawTop(); drawTabs(); const p = ph(), k = p.act + '|' + (p.q || 0);
+    const p = ph(), k = p.act + '|' + (p.q || 0), day = (A.LIST.find((x) => x.id === p.act) || {}).day;
+    if (k !== key) { if (day) store.set(hk(), half = day > 4 ? 2 : 1); else if (!key) half = store.get(hk(), 1); }
+    drawTop(); drawTabs();
     if (k !== key) { key = k; stop(); const a = A.LIST.find((x) => x.id === p.act); main.innerHTML = (a && a.title ? `<h1>${esc(a.title)}</h1><p class="lead" style="margin-bottom:10px">${esc(a.lead)}</p><details class="note"><summary>진행 메모</summary><ul>${a.note.map((n) => `<li>${esc(n)}</li>`).join('')}</ul></details>` : '') + '<div id="v"></div>'; view = (V[p.act] || V.wait)($('#v'), p) || null; scrollTo(0, 0); }
     if (view) view(p);
   }
@@ -118,8 +122,8 @@
   const dc = (b) => { DB.remove(P(b.dataset.p + '/t')); b.closest('.cm').remove(); };
   const A0 = {
     async play(b) {
-      const id = b.dataset.id, c = await DB.get(P('games/' + id)); if (!c) return toast('게임을 불러오지 못했어요.');
-      modal(`<div class="row" style="margin-bottom:14px"><h2 class="grow">${esc(((data.gmeta || {})[id] || {}).title)} <span class="muted small">${esc(nameOf(id))}</span></h2><button class="btn sm danger" data-do="rmg">제출 취소</button><button class="btn sm" data-do="close">닫기</button></div><div id="ps" style="margin-bottom:14px"></div>${fbList('stars', id, A.STARS)}`, { dc, async rmg() { if (!confirm('이 게임을 오락실에서 내릴까요?')) return; await DB.remove(P('games/' + id)); await DB.remove(P('gmeta/' + id)); ov.innerHTML = ''; } }); play($('#ps'), String(c), false);
+      const id = b.dataset.id, path = b.dataset.path || 'stars', c = await DB.get(P('games/' + id)); if (!c) return toast('게임을 불러오지 못했어요.');
+      modal(`<div class="row" style="margin-bottom:14px"><h2 class="grow">${esc(((data.gmeta || {})[id] || {}).title)} <span class="muted small">${esc(nameOf(id))}</span></h2><button class="btn sm danger" data-do="rmg">제출 취소</button><button class="btn sm" data-do="close">닫기</button></div><div id="ps" style="margin-bottom:14px"></div>${fbList(path, id, path === 'bugs' ? A.BUGS : A.STARS)}`, { dc, async rmg() { if (!confirm('이 게임을 오락실에서 내릴까요?')) return; await DB.remove(P('games/' + id)); await DB.remove(P('gmeta/' + id)); ov.innerHTML = ''; } }); play($('#ps'), String(c), false);
     },
   };
   const work = (tiles) => (r) => { r.innerHTML = '<div class="g3" id="ts"></div><h2 style="margin:28px 0 14px">제출한 게임</h2><div class="gal" id="gl"></div>'; acts(r, A0); return () => { $('#ts').innerHTML = tiles(pv()); $('#gl').innerHTML = gal(); }; };
@@ -170,6 +174,7 @@
     },
   };
 
+  Object.assign(V, VP.day2.teacher({ get data() { return data; }, P, ph, setPh, nameOf, pl, N, tile, pv, fbList, dc, A0, modal }));
   const q = new URLSearchParams(location.search).get('room'); /^\d{4}$/.test(q || '') ? open(q) : picker();
 })();
 </script>
