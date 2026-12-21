@@ -4,10 +4,10 @@
   const $ = (s, r = document) => r.querySelector(s);
   let tt;
   function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
-  async function copy(t) {
+  async function copy(t, msg) {
     try { await navigator.clipboard.writeText(t); }
-    catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok) return toast('복사하지 못했어요. 글을 직접 선택해 복사하세요.'); }
-    toast('복사했어요. AI에게 붙여넣으세요!');
+    catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); if (!ok) return toast(msg || '복사하지 못했어요. 글을 직접 선택해 복사하세요.'); }
+    toast(msg || '복사했어요. AI에게 붙여넣으세요!');
   }
   function download(name, text) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/html;charset=utf-8' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
   // 게임이 창보다 크면 잘리지 않게 전체를 줄여서 보여 줌

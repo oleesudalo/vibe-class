@@ -58,6 +58,11 @@
       setAt(demoTree, path + '/' + key, clone(val)); demoSave();
       return key;
     },
+    async keys(path) { // 내용은 받지 않고 이름표만
+      if (this.mode !== 'firebase') return Object.keys(getAt(demoTree, path) || {});
+      const r = await fetch(`${window.FIREBASE_CONFIG.databaseURL.replace(/\/$/, '')}/${path}.json?shallow=true`);
+      return r.ok ? Object.keys((await r.json()) || {}) : [];
+    },
     async remove(path) { return this.set(path, null); },
   };
   let fb = null;

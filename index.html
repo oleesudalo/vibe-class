@@ -6,7 +6,7 @@
 <title>바이브 스타디움</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="lib/blackhansans.css">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <style>
   .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 20px 70px; }
   .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
@@ -25,12 +25,12 @@
   <main id="app"><p class="muted center" style="margin-top:35vh">불러오는 중…</p></main>
 </div>
 <div id="toast" role="status"></div>
-<script src="config.js?v=7"></script>
-<script src="common.js?v=7"></script>
-<script src="games.js?v=7"></script>
-<script src="acts.js?v=7"></script>
-<script src="ui.js?v=7"></script>
-<script src="pdf.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="common.js?v=8"></script>
+<script src="games.js?v=8"></script>
+<script src="acts.js?v=8"></script>
+<script src="ui.js?v=8"></script>
+<script src="pdf.js?v=8"></script>
 <script>
 (async function () {
   const { DB, esc, $, toast, copy, play, acts, watch, list } = VP, A = ACTS, app = $('#app'), top = $('#top');
@@ -53,9 +53,18 @@
     if (unsub) { unsub(); unsub = null; } clear(); key = ''; top.hidden = true;
     app.innerHTML = `<div class="enter center"><div class="name">바이브<br><b>스타디움</b></div><span class="sticker" style="margin:14px 0 26px">AI와 만드는 스포츠 게임</span>
       <form class="card" id="jf"><h2>선생님 화면의 숫자 4개</h2><input id="code" class="input codebox" style="margin:14px 0" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" aria-label="방 번호" value="${esc(room)}">
-      <p role="alert" style="color:var(--bad);font-weight:800">${esc(msg || '')}</p><button class="btn pri big full" style="margin-top:8px">입장하기</button></form></div>`;
-    $('#code').focus();
+      <p role="alert" style="color:var(--bad);font-weight:800">${esc(msg || '')}</p><button class="btn pri big full" style="margin-top:8px">입장하기</button></form><div id="rooms"></div></div>`;
+    $('#code').focus(); drawRooms();
+    acts(app, { room(b) { const c = b.dataset.c; $('#code').value = c; copy(c, `방 번호 ${c}, 넣었어요! [입장하기]를 누르세요.`); $('#jf button').focus(); } });
     $('#jf').onsubmit = (e) => { e.preventDefault(); const v = $('#code').value.trim(); /^\d{4}$/.test(v) ? connect(v) : join('숫자 4개를 입력해 주세요.'); };
+  }
+  async function drawRooms() { // 열려 있는 방 목록 (이 앱에서 만든 방만)
+    const box = $('#rooms');
+    try {
+      const ks = (await DB.keys('rooms')).filter((c) => /^\d{4}$/.test(c));
+      const rs = (await Promise.all(ks.map(async (c) => ({ c, m: await DB.get(`rooms/${c}/meta`) })))).filter((x) => x.m && x.m.app === 'vibe').sort((a, b) => (b.m.created || 0) - (a.m.created || 0));
+      if (rs.length) box.innerHTML = `<h2 style="margin:30px 0 14px">열려 있는 방</h2><div class="gal" style="grid-template-columns:repeat(auto-fit,minmax(210px,1fr))">${rs.map((x) => `<button type="button" class="gcard" data-do="room" data-c="${esc(x.c)}"><div class="t" style="font-size:2rem;letter-spacing:.1em">${esc(x.c)}</div><b>${esc(x.m.name)}</b></button>`).join('')}</div>`;
+    } catch (e) { /* 목록이 안 떠도 번호로 들어갈 수 있음 */ }
   }
   async function connect(code) {
     const meta = await DB.get(`rooms/${code}/meta`);
@@ -66,8 +75,9 @@
   function nick() {
     clear(); top.hidden = true;
     app.innerHTML = `<div class="enter"><form class="card" id="nf"><span class="ticket">선수 등록</span><h2 style="margin:12px 0 4px">닉네임을 정해요</h2><p class="muted">진짜 이름 말고 별명으로! 순위표에 이 이름이 나와요.</p>
-      <input id="nick" class="input" style="font-size:1.3rem;margin:14px 0" maxlength="10" autocomplete="off" aria-label="닉네임" placeholder="예: 번개슛"><button class="btn pri big full">시작!</button></form></div>`;
-    $('#nick').focus();
+      <input id="nick" class="input" style="font-size:1.3rem;margin:14px 0" maxlength="10" autocomplete="off" aria-label="닉네임" placeholder="예: 번개슛"><button class="btn pri big full">시작!</button></form><div id="names"></div><button type="button" class="btn sm" data-do="back" style="margin-top:30px">← 방 다시 고르기</button></div>`;
+    $('#nick').focus(); drawNames();
+    acts(app, { back() { room = ''; ls.set('vibe_room', ''); history.replaceState(null, '', location.pathname + (mode === 'demo' ? '?demo=1' : '')); join(); }, name(b) { const v = b.textContent; $('#nick').value = v; copy(v, `"${v}" 넣었어요! [시작!]을 누르세요.`); $('#nf button').focus(); } });
     $('#nf').onsubmit = async (e) => {
       e.preventDefault(); const v = $('#nick').value.trim(); if (!v) return;
       const old = Object.entries(data.players || {}).find(([, p]) => p.name === v);
@@ -79,9 +89,13 @@
       } else await DB.set(P('players/' + cid), { name: v, at: Date.now() });
     };
   }
+  function drawNames() { // 이 방에 등록된 닉네임
+    const ns = Object.values(data.players || {}).map((p) => String(p.name || '')).filter(Boolean).sort((a, b) => a.localeCompare(b, 'ko'));
+    $('#names').innerHTML = ns.length ? `<h2 style="margin:30px 0 4px">전에 들어왔나요?</h2><p class="muted" style="margin-bottom:14px">내가 쓰던 닉네임을 누르면 이어서 할 수 있어요.</p><div class="chips">${ns.map((n) => `<button type="button" class="btn" data-do="name">${esc(n)}</button>`).join('')}</div>` : '';
+  }
   function render() {
     if (!data.meta) { room = ''; return join('방이 닫혔어요. 선생님께 번호를 다시 받아 주세요.'); }
-    if (!me()) { if (key !== 'nick') { key = 'nick'; nick(); } return; }
+    if (!me()) { if (key !== 'nick') { key = 'nick'; nick(); } else drawNames(); return; }
     const p = data.phase || { act: 'wait' }, k = [p.act, p.q || 0, me()].join('|');
     const ai = VP.safeUrl(data.meta.ai);
     if (k !== key || top.dataset.ai !== ai) {
