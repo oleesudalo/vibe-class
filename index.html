@@ -6,7 +6,7 @@
 <title>바이브 스타디움</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="lib/blackhansans.css">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 <style>
   .wrap { max-width: 1040px; margin: 0 auto; padding: 20px 20px 70px; }
   .top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
@@ -25,12 +25,12 @@
   <main id="app"><p class="muted center" style="margin-top:35vh">불러오는 중…</p></main>
 </div>
 <div id="toast" role="status"></div>
-<script src="config.js?v=6"></script>
-<script src="common.js?v=6"></script>
-<script src="games.js?v=6"></script>
-<script src="acts.js?v=6"></script>
-<script src="ui.js?v=6"></script>
-<script src="pdf.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="common.js?v=7"></script>
+<script src="games.js?v=7"></script>
+<script src="acts.js?v=7"></script>
+<script src="ui.js?v=7"></script>
+<script src="pdf.js?v=7"></script>
 <script>
 (async function () {
   const { DB, esc, $, toast, copy, play, acts, watch, list } = VP, A = ACTS, app = $('#app'), top = $('#top');
@@ -114,7 +114,7 @@
     function run() {
       const c = clean(ta.value); if (!c) return toast('코드를 먼저 붙여넣어 주세요.');
       if (!/<[a-z]/i.test(c)) return toast('게임 코드가 아닌 것 같아요. AI에게 HTML 전체 코드를 달라고 해보세요.');
-      ta.value = D.code = c; saveD(); q('#err').hidden = true; play(q('#stage'), c, true).scrollIntoView({ block: 'center' }); prog({ run: true });
+      ta.value = D.code = c; saveD(); q('#err').hidden = true; closePl(); play(q('#stage'), c, true).scrollIntoView({ block: 'center' }); prog({ run: true });
     }
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-r]'); if (!b) return; const r = b.dataset.r;
@@ -148,6 +148,20 @@
   }
   function fbActs(get) { let k; return { open(f) { k = f.k; }, fb(b) { k = +b.dataset.i; b.parentNode.querySelectorAll('.btn').forEach((x) => x.classList.toggle('on', x === b)); }, fbs() { k === undefined ? toast('반응을 하나 먼저 골라 주세요.') : get().send(k); } }; }
 
+  /* ---------- 친구 게임 ---------- */
+  let plN = 0;
+  function closePl() { plN++; const b = $('#pl'); if (b) b.innerHTML = ''; }
+  async function openPl(own, extra) { // 친구 게임을 #pl 자리에 열기
+    const n = ++plN, box = $('#pl'), c = await DB.get(P('games/' + own));
+    if (n !== plN || !box.isConnected) return false;
+    if (!c) { toast('게임을 불러오지 못했어요. 다시 눌러 주세요.'); return false; }
+    const st = $('#stage'); if (st) st.innerHTML = ''; // 두 게임이 함께 돌아가지 않게
+    box.innerHTML = `<div class="card stack" style="margin-bottom:26px"><div class="row"><h2 class="grow">${esc(((data.gmeta || {})[own] || {}).title)} <span class="muted small">${esc(nameOf(own))}</span></h2><button class="btn sm" data-do="shut">닫기</button></div><div id="ps"></div>${extra || ''}</div>`;
+    play($('#ps'), String(c), false); box.scrollIntoView(); return true;
+  }
+  const friends = () => Object.entries(data.gmeta || {}).filter(([c]) => c !== cid);
+  const gcard = (c, m, t) => `<button class="gcard" data-do="go" data-id="${esc(c)}"><div class="t">${esc(m.title)}</div><div class="muted">${esc(nameOf(c))}</div><b class="small">${t}</b></button>`;
+
   /* ---------- 활동 화면 ---------- */
   const V = {
     wait(r) { r.innerHTML = '<div class="card center"><div style="font-size:4rem">⏸️</div><h1>작전 타임</h1><p class="lead">화면을 보고 있으면 선생님이 다음 활동을 열어요.</p></div>'; },
@@ -169,7 +183,10 @@
       r.innerHTML = `<div class="g2"><div class="card"><h2>1. 빈칸 채우기</h2>${f.map(([k, l, h]) => `<label class="lbl">${l}<input class="input" data-k="${k}" maxlength="60" placeholder="${h}" value="${esc(D.blanks[k] || '')}"></label>`).join('')}</div><div class="card"><h2>2. AI에게 보내기</h2><div class="prompt" id="pr"></div><button class="btn pri" data-do="cp">복사하기</button><p class="muted small" style="margin-top:12px">이름, 학교, 전화번호, 사진은 AI에게 알려주지 않아요.</p></div></div>`;
       const mk = () => `${D.blanks.who || '(누가)'}이(가) 나오는 스포츠 웹 게임을 만들어줘.\n하는 일: ${D.blanks.act || '(무엇을)'}\n점수 규칙: ${D.blanks.win || '(어떻게)'}${A.TAIL}`, d = () => { $('#pr').textContent = mk(); }; d();
       r.querySelectorAll('[data-k]').forEach((i) => { i.oninput = () => { D.blanks[i.dataset.k] = i.value; saveD(); d(); }; });
-      acts(r, { cp() { if (!f.every(([k]) => (D.blanks[k] || '').trim())) return toast('빈칸 세 개를 먼저 채워 주세요.'); copy(mk()); prog({ blank: true }); } }); return runner(r);
+      acts(r, { cp() { if (!f.every(([k]) => (D.blanks[k] || '').trim())) return toast('빈칸 세 개를 먼저 채워 주세요.'); copy(mk()); prog({ blank: true }); }, go: (b) => openPl(b.dataset.id), shut: closePl });
+      const upd = runner(r), el = document.createElement('section'); el.style.marginTop = '30px';
+      el.innerHTML = '<h2>친구 게임 해보기</h2><p class="muted" style="margin:4px 0 14px">친구가 제출한 게임이 여기에 나타나요. 내 게임도 제출하면 친구들이 할 수 있어요.</p><div id="pl"></div><div class="gal" id="gl"></div>'; r.append(el);
+      return () => { upd(); $('#gl').innerHTML = friends().sort((a, b) => b[1].at - a[1].at).map(([c, m]) => gcard(c, m, '▶ 해보기')).join('') || '<p class="muted">아직 제출한 친구가 없어요.</p>'; };
     },
     memo(r) {
       r.innerHTML = '<form class="card row" id="mf"><input class="input grow" style="flex-basis:260px;width:auto" id="mi" maxlength="60" autocomplete="off" aria-label="불편했던 순간" placeholder="예: 비 오면 축구를 못 한다"><button class="btn pri">쪽지 붙이기</button><p class="muted small" style="width:100%">떠올려 보기: 날씨, 장소, 장비, 실력 차이, 규칙, 기다리는 시간. 친구 이름은 쓰지 않아요.</p></form><div class="memos" id="ml" style="margin-top:24px"></div>';
@@ -205,9 +222,9 @@
     },
     arcade(r) {
       let own = null, f = null; r.innerHTML = '<div id="pl"></div><h2 style="margin:6px 0 14px">게임 고르기</h2><div class="gal" id="gl"></div><div class="card" style="margin-top:26px"><h2 style="margin-bottom:12px">내 게임이 받은 반응</h2><div id="my"></div></div>'; const fa = fbActs(() => f);
-      acts(r, { ...fa, async go(b) { own = b.dataset.id; const c = await DB.get(P('games/' + own)); if (!c) return toast('게임을 불러오지 못했어요.'); f = fbForm('stars', own, A.STARS); fa.open(f); $('#pl').innerHTML = `<div class="card stack" style="margin-bottom:26px"><h2>${esc(((data.gmeta || {})[own] || {}).title)}</h2><div id="ps"></div>${f.html}</div>`; play($('#ps'), String(c), false); $('#pl').scrollIntoView(); } });
-      return () => { const g = Object.entries(data.gmeta || {}).filter(([c]) => c !== cid).map(([c, m]) => ({ c, m, n: A.fb((data.stars || {})[c]).n, me: ((data.stars || {})[c] || {})[cid] })).sort((a, b) => !!a.me - !!b.me || a.n - b.n);
-        $('#gl').innerHTML = g.map((x) => `<button class="gcard" data-do="go" data-id="${esc(x.c)}"><div class="t">${esc(x.m.title)}</div><div class="muted">${esc(nameOf(x.c))}</div><b class="small">${x.me ? '✔ 반응 남김' : '▶ 해보기'}</b></button>`).join('') || '<p class="muted">아직 제출한 친구가 없어요.</p>'; $('#my').innerHTML = (data.gmeta || {})[cid] ? drawFb((data.stars || {})[cid], A.STARS) : '<p class="muted">아직 게임을 제출하지 않았어요.</p>'; };
+      acts(r, { ...fa, shut: closePl, async go(b) { own = b.dataset.id; const g = fbForm('stars', own, A.STARS); if (await openPl(own, g.html)) { f = g; fa.open(g); } } });
+      return () => { const g = friends().map(([c, m]) => ({ c, m, n: A.fb((data.stars || {})[c]).n, me: ((data.stars || {})[c] || {})[cid] })).sort((a, b) => !!a.me - !!b.me || a.n - b.n);
+        $('#gl').innerHTML = g.map((x) => gcard(x.c, x.m, x.me ? '✔ 반응 남김' : '▶ 해보기')).join('') || '<p class="muted">아직 제출한 친구가 없어요.</p>'; $('#my').innerHTML = (data.gmeta || {})[cid] ? drawFb((data.stars || {})[cid], A.STARS) : '<p class="muted">아직 게임을 제출하지 않았어요.</p>'; };
     },
     idea(r) {
       r.innerHTML = `<div class="card"><h2>내 아이디어</h2><label class="lbl">해결하고 싶은 불편함<input class="input" data-k="problem" maxlength="60"></label><label class="lbl">게임에서 하는 일<input class="input" data-k="goal" maxlength="60" placeholder="예: 빗방울을 피하며 드리블하기"></label><p class="muted small" id="sv" style="margin-top:10px">쓰는 대로 저장되고 기획서로 이어져요.</p></div><h2 style="margin:28px 0 14px">우리반 쪽지에서 고르기</h2><div class="memos" id="ml"></div><h2 style="margin:28px 0 14px">막히면 이 예시에서 시작해도 좋아요</h2><div class="gal">${A.IDEAS.map((x, i) => `<button class="gcard" data-do="ex" data-i="${i}"><div class="muted">${x[0]}</div><div class="t">${x[2]}</div></button>`).join('')}</div>`;
